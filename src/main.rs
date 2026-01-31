@@ -1,6 +1,7 @@
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use tracing::{debug, info};
+pub mod config;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -68,9 +69,7 @@ fn init_tracing(verbosity: u8) {
         _ => "trace",
     };
 
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .init();
+    tracing_subscriber::fmt().with_env_filter(filter).init();
 }
 
 fn main() -> Result<()> {
@@ -78,6 +77,13 @@ fn main() -> Result<()> {
     init_tracing(cli.verbose);
 
     debug!("parsed cli: {:?}", cli);
+
+    let configs = config::load_configs(None)?;
+
+    debug!("loaded {} config layers", configs.len());
+    for (idx, cfg) in configs.iter().enumerate() {
+        debug!("config layer #{idx}: {cfg:#?}");
+    }
 
     match cli.command {
         Commands::Run { prefix, args } => {
@@ -102,4 +108,3 @@ fn main() -> Result<()> {
 
     Ok(())
 }
-
