@@ -6,11 +6,18 @@ use anyhow::{Context, Result};
 
 use super::RawConfig;
 
-pub fn load_configs(prefix_root: Option<&Path>) -> Result<Vec<RawConfig>> {
+#[derive(Debug)]
+pub struct ConfigLayer {
+    pub source: PathBuf,
+    pub config: RawConfig,
+}
+
+pub fn load_configs(prefix_root: Option<&Path>) -> Result<Vec<ConfigLayer>> {
     let mut configs = Vec::new();
 
     if let Ok(path) = env::var("CELLAR_CONFIG") {
-        let cfg = load_file(&path)?;
+        let path = PathBuf::from(path);
+        let cfg = load_file(path)?;
         configs.push(cfg);
     }
 
@@ -27,7 +34,7 @@ pub fn load_configs(prefix_root: Option<&Path>) -> Result<Vec<RawConfig>> {
             entries.sort();
 
             for path in entries {
-                configs.push(load_file(&path)?);
+                configs.push(load_file(path)?);
             }
         }
     }
@@ -35,20 +42,20 @@ pub fn load_configs(prefix_root: Option<&Path>) -> Result<Vec<RawConfig>> {
     if let Some(root) = prefix_root {
         let path = root.join("config.toml");
         if path.exists() {
-            configs.push(load_file(&path)?);
+            configs.push(load_file(path)?);
         }
     }
 
     Ok(configs)
 }
 
-fn load_file(path: impl AsRef<Path>) -> Result<RawConfig> {
-    let path = path.as_ref();
+fn load_file(source: PathBuf) -> Result<ConfigLayer> {
+    let path = source.as_path();
     let data = fs::read_to_string(path)
         .with_context(|| format!("failed to read config {}", path.display()))?;
 
-    let cfg = toml::from_str(&data)
+    let config = toml::from_str(&data)
         .with_context(|| format!("failed to parse config {}", path.display()))?;
 
-    Ok(cfg)
+    Ok(ConfigLayer { source, config })
 }

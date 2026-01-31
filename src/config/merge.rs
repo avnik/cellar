@@ -1,69 +1,130 @@
 use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 
+use tracing::warn;
+
+use super::load::ConfigLayer;
 use super::raw::{PrefixConfig, RawConfig, WineConfig};
 
-pub fn merge_all(configs: Vec<RawConfig>) -> RawConfig {
+pub fn merge_all(layers: Vec<ConfigLayer>) -> RawConfig {
     let mut result = RawConfig::default();
 
-    for cfg in configs {
-        merge_raw(&mut result, cfg);
+    // Track sources for top-level entries
+    let mut wine_sources: HashMap<String, PathBuf> = HashMap::new();
+    let mut prefix_sources: HashMap<String, PathBuf> = HashMap::new();
+
+    for layer in layers {
+        merge_raw(&mut result, layer, &mut wine_sources, &mut prefix_sources);
     }
 
     result
 }
 
-fn merge_raw(base: &mut RawConfig, next: RawConfig) {
-    merge_map(&mut base.wines, next.wines, merge_wine);
-    merge_map(&mut base.prefixes, next.prefixes, merge_prefix);
-}
-
-fn merge_map<K, V>(
-    base: &mut HashMap<K, V>,
-    next: HashMap<K, V>,
-    merge_value: fn(&mut V, V),
-)
-where
-    K: std::cmp::Eq + std::hash::Hash,
-{
-    for (key, value) in next {
-        match base.get_mut(&key) {
-            Some(existing) => merge_value(existing, value),
+fn merge_raw(
+    base: &mut RawConfig,
+    layer: ConfigLayer,
+    wine_sources: &mut HashMap<String, PathBuf>,
+    prefix_sources: &mut HashMap<String, PathBuf>,
+) {
+    for (name, wine) in layer.config.wines {
+        match base.wines.get_mut(&name) {
+            Some(existing) => {
+                let prev = wine_sources.get(&name).cloned();
+                merge_wine(&name, existing, wine, prev.as_deref(), &layer.source);
+                wine_sources.insert(name, layer.source.clone());
+            }
             None => {
-                base.insert(key, value);
+                base.wines.insert(name.clone(), wine);
+                wine_sources.insert(name, layer.source.clone());
+            }
+        }
+    }
+
+    for (name, prefix) in layer.config.prefixes {
+        match base.prefixes.get_mut(&name) {
+            Some(existing) => {
+                let prev = prefix_sources.get(&name).cloned();
+                merge_prefix(&name, existing, prefix, prev.as_deref(), &layer.source);
+                prefix_sources.insert(name, layer.source.clone());
+            }
+            None => {
+                base.prefixes.insert(name.clone(), prefix);
+                prefix_sources.insert(name, layer.source.clone());
             }
         }
     }
 }
 
-fn merge_wine(base: &mut WineConfig, next: WineConfig) {
-    // wine path is mandatory → last one wins
-    base.wine = next.wine;
+fn merge_wine(
+    name: &str,
+    base: &mut WineConfig,
+    next: WineConfig,
+    prev_src: Option<&Path>,
+    curr_src: &Path,
+) {
+    let owner = format!("wine '{name}'");
 
-    if next.winetricks.is_some() {
-        base.winetricks = next.winetricks;
-    }
-
-    if next.version.is_some() {
-        base.version = next.version;
-    }
-}
-
-fn merge_prefix(base: &mut PrefixConfig, next: PrefixConfig) {
-    if next.wine.is_some() {
+    // wine path is not Option, handle separately
+    if base.wine != next.wine {
+        if let Some(prev) = prev_src {
+            warn!(
+                "{owner}: field 'wine' overridden ({} -> {})",
+                prev.display(),
+                curr_src.display()
+            );
+        }
         base.wine = next.wine;
     }
 
-    if next.arch.is_some() {
-        base.arch = next.arch;
-    }
+    merge_scalar(&owner, "winetricks", &mut base.winetricks, next.winetricks, prev_src, curr_src);
+    merge_scalar(&owner, "version",    &mut base.version,    next.version,    prev_src, curr_src);
+}
 
-    if next.exe.is_some() {
-        base.exe = next.exe;
-    }
+fn merge_prefix(
+    name: &str,
+    base: &mut PrefixConfig,
+    next: PrefixConfig,
+    prev_src: Option<&Path>,
+    curr_src: &Path,
+) {
+    let owner = format!("prefix '{name}'");
 
-    // env vars are merged key-by-key
+    merge_scalar(&owner, "wine", &mut base.wine, next.wine, prev_src, curr_src);
+    merge_scalar(&owner, "arch", &mut base.arch, next.arch, prev_src, curr_src);
+    merge_scalar(&owner, "exe",  &mut base.exe,  next.exe,  prev_src, curr_src);
+
     for (k, v) in next.env {
+        if base.env.contains_key(&k) {
+            if let Some(prev) = prev_src {
+                warn!(
+                    "prefix '{name}': env '{k}' overridden ({} -> {})",
+                    prev.display(),
+                    curr_src.display()
+                );
+            }
+        }
         base.env.insert(k, v);
     }
 }
 
+fn merge_scalar<T: std::fmt::Debug>(
+    owner: &str,
+    field: &str,
+    base: &mut Option<T>,
+    next: Option<T>,
+    prev_src: Option<&Path>,
+    curr_src: &Path,
+) {
+    if let Some(next_val) = next {
+        if base.is_some() {
+            if let Some(prev) = prev_src {
+                warn!(
+                    "{owner}: field '{field}' overridden ({} -> {})",
+                    prev.display(),
+                    curr_src.display()
+                );
+            }
+        }
+        *base = Some(next_val);
+    }
+}
