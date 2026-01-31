@@ -85,6 +85,9 @@ fn main() -> Result<()> {
         debug!("config layer #{idx}: {cfg:#?}");
     }
 
+    let merged = config::merge_all(configs);
+    debug!("merged config: {merged:#?}");
+
     match cli.command {
         Commands::Run { prefix, args } => {
             info!("run prefix={prefix} args={args:?}");
