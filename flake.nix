@@ -9,42 +9,31 @@
 
   outputs = inputs@{ flake-parts, nixpkgs, crane, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      systems = [
-        "x86_64-linux"
-        "aarch64-linux"
-      ];
+      systems = [ "x86_64-linux" "aarch64-linux" ];
 
-      perSystem = { system, ... }:
+      perSystem = { system, lib, ... }:
         let
-          pkgs = import nixpkgs {
-            inherit system;
-          };
-
+          pkgs = import nixpkgs { inherit system; };
           craneLib = crane.mkLib pkgs;
 
-          src = craneLib.cleanCargoSource ./.;
+          cellar-unwrapped =
+            pkgs.callPackage ./nix/package.nix {
+              inherit craneLib;
+            };
 
-          commonArgs = {
-            inherit src;
-            strictDeps = true;
+          cellarConfig =
+            pkgs.callPackage ./nix/config.nix {
+            };
 
-            buildInputs = with pkgs; [
-              openssl
-            ];
-
-            nativeBuildInputs = with pkgs; [
-              pkg-config
-            ];
-          };
-
-          cellar-unwrapped = craneLib.buildPackage (commonArgs // {
-            pname = "cellar";
-            version = "0.1.0";
-          });
+          cellar =
+            pkgs.callPackage ./nix/wrapped.nix {
+              inherit cellar-unwrapped cellarConfig;
+            };
         in {
           packages = {
-            inherit cellar-unwrapped;
-            default = cellar-unwrapped;
+            inherit cellar cellar-unwrapped;
+            cellar-config = cellarConfig;
+            default = cellar;
           };
 
           devShells.default = pkgs.mkShell {
@@ -57,6 +46,7 @@
               rustfmt
             ];
 
+            CELLAR_CONFIG = cellarConfig;
             RUST_BACKTRACE = "1";
           };
         };
