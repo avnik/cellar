@@ -2,6 +2,7 @@ use anyhow::Result;
 use clap::{Parser, Subcommand};
 use tracing::{debug, info};
 pub mod config;
+pub mod prefix;
 
 #[derive(Parser, Debug)]
 #[command(
@@ -87,6 +88,9 @@ fn main() -> Result<()> {
 
     let merged = config::merge_all(configs);
     debug!("merged config: {merged:#?}");
+
+    let config = config::validate_and_resolve(merged, config::CliOverrides {});
+    debug!("validated config: {config:#?}");
 
     match cli.command {
         Commands::Run { prefix, args } => {

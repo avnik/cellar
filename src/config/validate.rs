@@ -4,27 +4,21 @@ use std::collections::HashMap;
 use super::{
     overrides::CliOverrides,
     raw::{PrefixConfig, RawConfig, WineConfig},
-    resolved::{
-        PrefixArch, ResolvedConfig, ResolvedPrefix, ResolvedWine, ResolvedWineRef,
-    },
+    resolved::{PrefixArch, ResolvedConfig, ResolvedPrefix, ResolvedWine, ResolvedWineRef},
 };
+use crate::prefix::layout::{detect_layout, PrefixLayout};
 
 /// Validate and resolve merged configuration into a fully usable form.
 ///
 /// This function enforces all invariants required for runtime execution.
-pub fn validate_and_resolve(
-    raw: RawConfig,
-    overrides: CliOverrides,
-) -> Result<ResolvedConfig> {
+pub fn validate_and_resolve(raw: RawConfig, overrides: CliOverrides) -> Result<ResolvedConfig> {
     let wines = resolve_wines(raw.wines)?;
     let prefixes = resolve_prefixes(raw.prefixes, &wines, &overrides)?;
 
     Ok(ResolvedConfig { wines, prefixes })
 }
 
-fn resolve_wines(
-    wines: HashMap<String, WineConfig>,
-) -> Result<HashMap<String, ResolvedWine>> {
+fn resolve_wines(wines: HashMap<String, WineConfig>) -> Result<HashMap<String, ResolvedWine>> {
     if wines.is_empty() {
         bail!("no wine implementations defined");
     }
@@ -82,9 +76,7 @@ fn resolve_prefix(
     };
 
     let arch = match prefix.arch {
-        Some(s) => s
-            .parse()
-            .with_context(|| format!("invalid arch `{}`", s))?,
+        Some(s) => s.parse().with_context(|| format!("invalid arch `{}`", s))?,
         None => PrefixArch::default(),
     };
 
@@ -92,16 +84,18 @@ fn resolve_prefix(
         .path
         .ok_or_else(|| anyhow!("prefix path is not specified"))?;
 
-    let wineprefix = root.join("game");
+    let layout = detect_layout(&root).with_context(|| "failed to detect prefix layout")?;
+
+    if matches!(layout, PrefixLayout::New { .. }) {
+        anyhow::bail!("prefix does not exist yet (use `cellar new`)");
+    }
 
     Ok(ResolvedPrefix {
         name,
-        root,
-        wineprefix,
+        layout,
         wine: wine_ref,
         arch,
         exe: prefix.exe,
         env: prefix.env,
     })
 }
-

@@ -3,6 +3,7 @@ use std::path::PathBuf;
 use strum::EnumString;
 
 use super::raw::WineConfig;
+use crate::prefix::layout::PrefixLayout;
 
 /// Fully validated and normalized configuration.
 ///
@@ -43,12 +44,8 @@ pub struct ResolvedPrefix {
     /// Name of the prefix (for diagnostics and logging).
     pub name: String,
 
-    /// Absolute path to the prefix root directory.
-    pub root: PathBuf,
-
-    /// Path to the actual WINEPREFIX directory.
-    /// For modern layout this is usually `<root>/game`.
-    pub wineprefix: PathBuf,
+    /// On-disk layout of the prefix.
+    pub layout: PrefixLayout,
 
     /// Selected wine implementation.
     pub wine: ResolvedWineRef,
@@ -69,4 +66,3 @@ pub struct ResolvedWineRef {
     pub name: String,
     pub config: ResolvedWine,
 }
-
