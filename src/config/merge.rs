@@ -92,6 +92,7 @@ fn merge_prefix(
     merge_scalar(&owner, "wine", &mut base.wine, next.wine, prev_src, curr_src);
     merge_scalar(&owner, "arch", &mut base.arch, next.arch, prev_src, curr_src);
     merge_scalar(&owner, "exe",  &mut base.exe,  next.exe,  prev_src, curr_src);
+    merge_scalar(&owner, "path",  &mut base.path,  next.path,  prev_src, curr_src);
 
     for (k, v) in next.env {
         if base.env.contains_key(&k) {

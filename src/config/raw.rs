@@ -26,6 +26,7 @@ pub struct PrefixConfig {
     pub wine: Option<String>,
     pub arch: Option<String>,
     pub exe: Option<String>,
+    pub path: Option<PathBuf>,
 
     #[serde(default)]
     pub env: HashMap<String, String>,
