@@ -75,16 +75,17 @@ fn resolve_prefix(
         config: wine.clone(), // small, acceptable; can be Arc later
     };
 
-    let arch = match prefix.arch {
-        Some(s) => s.parse().with_context(|| format!("invalid arch `{}`", s))?,
-        None => PrefixArch::default(),
-    };
-
     let root = prefix
         .path
         .ok_or_else(|| anyhow!("prefix path is not specified"))?;
 
     let layout = detect_layout(&root).with_context(|| "failed to detect prefix layout")?;
+
+    let arch = match prefix.arch {
+        Some(s) => Some(s.parse().with_context(|| format!("invalid arch `{}`", s))?),
+        None if matches!(layout, PrefixLayout::Legacy { .. }) => None,
+        None => Some(PrefixArch::default()),
+    };
 
     if matches!(layout, PrefixLayout::New { .. }) {
         anyhow::bail!("prefix does not exist yet (use `cellar new`)");
@@ -98,4 +99,140 @@ fn resolve_prefix(
         exe: prefix.exe,
         env: prefix.env,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::HashMap;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn unique_temp_dir(name: &str) -> PathBuf {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .expect("time works")
+            .as_nanos();
+
+        let dir =
+            std::env::temp_dir().join(format!("cellar-{name}-{}-{nonce}", std::process::id()));
+        fs::create_dir_all(&dir).expect("temp dir");
+        dir
+    }
+
+    fn write_file(path: &PathBuf) {
+        fs::write(path, b"").expect("write file");
+    }
+
+    fn make_legacy_prefix() -> PathBuf {
+        let root = unique_temp_dir("legacy");
+        fs::create_dir_all(root.join("drive_c")).expect("drive_c");
+        fs::create_dir_all(root.join("dosdevices")).expect("dosdevices");
+        write_file(&root.join("system.reg"));
+        write_file(&root.join("dosdevices/c:"));
+        root
+    }
+
+    fn make_modern_prefix() -> PathBuf {
+        let root = unique_temp_dir("modern");
+        let game = root.join("game");
+        fs::create_dir_all(game.join("drive_c")).expect("drive_c");
+        fs::create_dir_all(game.join("dosdevices")).expect("dosdevices");
+        write_file(&game.join("system.reg"));
+        write_file(&game.join("dosdevices/c:"));
+        root
+    }
+
+    #[test]
+    fn resolves_wow64_arch_from_config() {
+        let cfg = validate_and_resolve(
+            RawConfig {
+                wines: HashMap::from([(
+                    "stable".to_string(),
+                    WineConfig {
+                        wine: PathBuf::from("/nix/store/wine/bin/wine"),
+                        winetricks: None,
+                        version: Some("10.0".to_string()),
+                    },
+                )]),
+                prefixes: HashMap::from([(
+                    "skyrim".to_string(),
+                    PrefixConfig {
+                        wine: Some("stable".to_string()),
+                        arch: Some("wow64".to_string()),
+                        exe: None,
+                        path: Some(make_modern_prefix()),
+                        env: HashMap::new(),
+                    },
+                )]),
+            },
+            CliOverrides {},
+        )
+        .expect("config should validate");
+
+        assert_eq!(cfg.prefixes["skyrim"].arch, Some(PrefixArch::Wow64));
+    }
+
+    #[test]
+    fn legacy_prefix_keeps_unknown_arch() {
+        let mut out = validate_and_resolve(
+            RawConfig {
+                wines: HashMap::from([(
+                    "stable".to_string(),
+                    WineConfig {
+                        wine: PathBuf::from("/nix/store/wine/bin/wine"),
+                        winetricks: None,
+                        version: Some("10.0".to_string()),
+                    },
+                )]),
+                prefixes: HashMap::from([(
+                    "oldgame".to_string(),
+                    PrefixConfig {
+                        wine: Some("stable".to_string()),
+                        arch: None,
+                        exe: None,
+                        path: Some(make_legacy_prefix()),
+                        env: HashMap::new(),
+                    },
+                )]),
+            },
+            CliOverrides {},
+        )
+        .expect("config should validate");
+
+        let legacy = out.prefixes.remove("oldgame").expect("prefix exists");
+        assert_eq!(legacy.arch, None);
+    }
+
+    #[test]
+    fn modern_prefix_defaults_to_win64_arch() {
+        let out = validate_and_resolve(
+            RawConfig {
+                wines: HashMap::from([(
+                    "stable".to_string(),
+                    WineConfig {
+                        wine: PathBuf::from("/nix/store/wine/bin/wine"),
+                        winetricks: None,
+                        version: Some("10.0".to_string()),
+                    },
+                )]),
+                prefixes: HashMap::from([(
+                    "skyrim".to_string(),
+                    PrefixConfig {
+                        wine: Some("stable".to_string()),
+                        arch: None,
+                        exe: None,
+                        path: Some(make_modern_prefix()),
+                        env: HashMap::new(),
+                    },
+                )]),
+            },
+            CliOverrides {},
+        )
+        .expect("config should validate");
+
+        let prefix = out.prefixes.get("skyrim").expect("prefix exists");
+        assert_eq!(prefix.arch, Some(PrefixArch::Win64));
+    }
 }

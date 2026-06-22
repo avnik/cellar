@@ -2,7 +2,6 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use strum::EnumString;
 
-use super::raw::WineConfig;
 use crate::prefix::layout::PrefixLayout;
 
 /// Fully validated and normalized configuration.
@@ -28,12 +27,13 @@ pub struct ResolvedWine {
 }
 
 /// Architecture of a wine prefix.
-#[derive(Debug, Clone, Copy, Default, EnumString)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, EnumString)]
 #[strum(serialize_all = "lowercase")]
 pub enum PrefixArch {
     Win32,
     #[default]
     Win64,
+    Wow64,
 }
 
 /// Fully resolved prefix configuration.
@@ -51,7 +51,7 @@ pub struct ResolvedPrefix {
     pub wine: ResolvedWineRef,
 
     /// Prefix architecture.
-    pub arch: PrefixArch,
+    pub arch: Option<PrefixArch>,
 
     /// Default executable inside the prefix, if any.
     pub exe: Option<String>,
