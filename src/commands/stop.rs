@@ -10,3 +10,15 @@ pub fn build_stop_command(runtime: &Runtime, _prefix: &ResolvedPrefix) -> Comman
     cmd.arg("-k");
     cmd
 }
+
+pub fn build_wineserver_stop_command(runtime: &Runtime) -> Command {
+    let wineserver = runtime
+        .wine
+        .parent()
+        .unwrap_or(runtime.wine.as_path())
+        .join("wineserver");
+    let mut command = Command::new(wineserver);
+    command.envs(&runtime.env);
+    command.arg("-k");
+    command
+}

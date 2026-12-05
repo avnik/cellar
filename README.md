@@ -120,7 +120,7 @@ cellar tricks example corefonts
 cellar stop example
 ```
 
-Arguments after `--` are passed to the application for `run`, and to the system `ps` command for `ps`. The `ps` and `kill` commands select processes by the chosen prefix's `WINEPREFIX`. `kill` sends `SIGTERM` by default, or `SIGKILL` with `-9`. For detailed help, run `cellar --help` or `cellar <command> --help`.
+Arguments after `--` are passed to the application for `run`, and to the system `ps` command for `ps`. The `ps` and `kill` commands select processes by the chosen prefix's `WINEPREFIX`. `kill` sends `SIGTERM` by default, or `SIGKILL` with `-9`. `stop` first runs `wineboot.exe -k`, then `wineserver -k` from the selected Wine installation. For detailed help, run `cellar --help` or `cellar <command> --help`.
 
 ## Prefix layouts
 

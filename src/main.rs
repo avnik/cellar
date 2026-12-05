@@ -209,7 +209,29 @@ fn main() -> Result<()> {
             }
         }
         Commands::Stop { prefix } => {
-            info!("stop prefix={prefix}");
+            let prefix_config = config.prefixes.get(&prefix).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "unknown prefix '{}'; configured prefixes: {}",
+                    prefix,
+                    config
+                        .prefixes
+                        .keys()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })?;
+            let runtime = cellar::runtime::prepare_runtime(prefix_config)?;
+            let mut wineboot = commands::stop::build_stop_command(&runtime, prefix_config);
+            let wineboot_status = wineboot.status()?;
+            if !wineboot_status.success() {
+                std::process::exit(wineboot_status.code().unwrap_or(1));
+            }
+            let mut wineserver = commands::stop::build_wineserver_stop_command(&runtime);
+            let wineserver_status = wineserver.status()?;
+            if !wineserver_status.success() {
+                std::process::exit(wineserver_status.code().unwrap_or(1));
+            }
         }
         Commands::Tricks { prefix, tricks } => {
             info!("tricks prefix={prefix} tricks={tricks:?}");

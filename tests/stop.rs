@@ -45,4 +45,15 @@ fn builds_stop_command_for_wineboot_k() {
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
     assert_eq!(args, vec!["wineboot.exe".to_string(), "-k".to_string()]);
+
+    let wineserver = cellar::commands::stop::build_wineserver_stop_command(&runtime);
+    assert_eq!(
+        wineserver.get_program(),
+        std::path::Path::new("/nix/store/wine/bin/wineserver")
+    );
+    let args: Vec<_> = wineserver
+        .get_args()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(args, vec!["-k".to_string()]);
 }

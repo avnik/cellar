@@ -16,6 +16,14 @@ cellar tricks skyrim corefonts
 
 The managed units are Wine prefixes, not containers.
 
+### Current implementation status
+
+Implemented CLI commands: `list`, `run`, `shell`, `stop`, `tricks`, `info`, `ps`, and `kill`. Configuration loading, merging, validation, modern/legacy layout detection, runtime environment setup, application variants, process lookup by `WINEPREFIX`, and basic Nix packaging are implemented.
+
+`stop` runs `wineboot.exe -k` followed by `wineserver -k`, but this does not reliably terminate every process. Treat shutdown cleanup as the highest-priority unfinished item. `tricks` and `info` still need end-to-end CLI verification/implementation; `run` and other command behavior also need integration-level validation.
+
+Not implemented: `new`, `doctor`, and `migrate`. Wine version upgrade detection/state persistence, a default Wine selection rule, and first-class `wow64` coverage remain incomplete.
+
 ---
 
 # Architecture
@@ -403,23 +411,29 @@ wine <exe>
 
 ---
 
-## Stage 5 — `cellar stop`
+## Stage 5 — `cellar stop` shutdown reliability
 
 ```bash
 cellar stop <prefix>
 ```
 
-Gracefully shut down the prefix with:
+The command currently runs `wine wineboot.exe -k` and then `wineserver -k`. This sequence still leaves some processes alive, so shutdown is not complete.
 
-```bash
-wine wineboot.exe -k
-```
+Next work:
+
+* Reproduce with a prefix that has a running application and record which processes remain.
+* Check process matching and `WINEPREFIX` identity against `cellar ps <prefix>`.
+* Determine whether remaining processes belong to Wine, a launcher, or child processes with different/missing environment values.
+* Keep graceful shutdown semantics. Do not silently turn `stop` into brute-force cleanup; `kill` is the force-cleanup command.
+* Add integration coverage proving that targeted processes exit or report any remaining PIDs clearly.
 
 ---
 
-## Stage 6 — `state.toml`
+## Stage 6 — `state.toml` and Wine version tracking
 
-Create a prefix state module and store the Wine version:
+A state module and version comparison helpers exist, but the full `run` lifecycle must be verified: persist the selected Wine version after a successful launch and upgrade the prefix before launch when versions differ.
+
+Create or complete prefix state handling and store the Wine version:
 
 ```toml
 wine_version = "10.0"
@@ -455,21 +469,13 @@ Run `winetricks` from the selected Wine configuration. Require `wine.winetricks`
 
 ## Stage 9 — `cellar ps`
 
-```bash
-cellar ps <prefix> [ps args...]
-```
-
-Behave like standard `ps`, matching processes by the selected prefix in their environment. Show only processes associated with that prefix unless other filters are provided.
+Implemented: `cellar ps <prefix> [-- <ps args...>]` scans process environments for the selected `WINEPREFIX` and forwards matching PIDs to the system `ps` command. Review matching precision and empty-result output as part of shutdown diagnostics.
 
 ---
 
 ## Stage 10 — `cellar kill`
 
-```bash
-cellar kill <prefix> [-n|--dry-run] [-9]
-```
-
-Force-clean up a broken or hung session when `stop` is insufficient. Use the same prefix matching rules as `ps`. Support dry-run mode to show target processes without sending signals, and `-9` for forced termination.
+Implemented: `cellar kill <prefix>` sends `SIGTERM`; `cellar kill <prefix> -9` sends `SIGKILL` to processes matched by the selected prefix environment. The planned `--dry-run` option is not implemented yet.
 
 ---
 
@@ -530,4 +536,4 @@ A future `cellar list --json` could support integrations.
 
 ---
 
-A useful next task for an implementation agent is to complete `cellar list` end to end, including the CLI command, configuration loading, merging, validation, layout detection, and table output. Then build `runtime/` and the shared environment preparation needed by `run`, `shell`, `tricks`, `ps`, and `stop`.
+The next implementation priority is to diagnose why `cellar stop` leaves processes running and make its graceful shutdown observable and reliable. Then complete `tricks` and `info` end to end, verify Wine-version state/upgrade behavior, and implement the remaining lifecycle commands (`new`, `doctor`, and `migrate`).
