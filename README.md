@@ -131,6 +131,10 @@ Cellar recognizes two existing layouts:
 
 Creating new prefixes and migrating legacy layouts are planned but not yet available.
 
+## License
+
+Cellar is licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+
 ## Development
 
 ```sh
