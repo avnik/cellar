@@ -47,6 +47,7 @@ fn renders_wines_and_prefixes_in_stable_order() {
                 arch: Some(PrefixArch::Win64),
                 exe: Some("C:\\Skyrim\\SkyrimSE.exe".into()),
                 args: Vec::new(),
+                variants: HashMap::new(),
                 env: HashMap::new(),
             },
         )]),

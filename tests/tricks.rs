@@ -30,6 +30,7 @@ fn builds_tricks_command_from_selected_winetricks() {
         arch: Some(PrefixArch::Win64),
         exe: None,
         args: Vec::new(),
+        variants: HashMap::new(),
         env: HashMap::from([("DXVK_LOG_LEVEL".into(), "none".into())]),
     };
 

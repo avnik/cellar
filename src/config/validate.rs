@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use super::{
     overrides::CliOverrides,
     raw::{PrefixConfig, RawConfig, WineConfig},
-    resolved::{PrefixArch, ResolvedConfig, ResolvedPrefix, ResolvedWine, ResolvedWineRef},
+    resolved::{
+        PrefixArch, ResolvedConfig, ResolvedPrefix, ResolvedVariant, ResolvedWine, ResolvedWineRef,
+    },
 };
 use crate::prefix::layout::{detect_layout, PrefixLayout};
 
@@ -98,6 +100,20 @@ fn resolve_prefix(
         arch,
         exe: prefix.exe,
         args: prefix.args,
+        variants: prefix
+            .variants
+            .into_iter()
+            .map(|variant| {
+                (
+                    variant.name,
+                    ResolvedVariant {
+                        exe: variant.exe,
+                        args: variant.args,
+                        env: variant.env,
+                    },
+                )
+            })
+            .collect(),
         env: prefix.env,
     })
 }
@@ -166,6 +182,7 @@ mod tests {
                         path: Some(make_modern_prefix()),
                         args: Vec::new(),
                         env: HashMap::new(),
+                        variants: Vec::new(),
                     },
                 )]),
             },
@@ -197,6 +214,7 @@ mod tests {
                         path: Some(make_legacy_prefix()),
                         args: Vec::new(),
                         env: HashMap::new(),
+                        variants: Vec::new(),
                     },
                 )]),
             },
@@ -229,6 +247,7 @@ mod tests {
                         path: Some(make_modern_prefix()),
                         args: Vec::new(),
                         env: HashMap::new(),
+                        variants: Vec::new(),
                     },
                 )]),
             },

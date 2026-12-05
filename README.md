@@ -90,9 +90,19 @@ exe = "C:\\Games\\Example\\game.exe"
 
 [prefixes.example.env]
 DXVK_LOG_LEVEL = "none"
+
+[[prefixes.example.variants]]
+name = "loader"
+exe = "C:\\Games\\Example\\loader.exe"
+args = ["--enable-mods"]
+
+[prefixes.example.variants.env]
+EXAMPLE_LOADER = "enabled"
 ```
 
 Set `wine`, `winetricks`, and executable paths to match your system. `winetricks` is only required for the `tricks` command. Use the name from `[prefixes.<name>]` when running a command.
+
+`cellar run example` uses the prefix's default `exe` and `args`. Select a configured variant with `cellar run example --variant loader`; its executable replaces the default when set, and its arguments are isolated from the prefix's default arguments. Variant environment variables extend the prefix environment and override matching keys. Arguments after `--` are appended to the selected executable's configured arguments. An unknown variant is an error and exits with status 1.
 
 ## Commands
 

@@ -31,10 +31,19 @@ fn build_run_command_uses_default_exe_when_no_args_are_given() {
         arch: Some(PrefixArch::Win64),
         exe: Some("C:\\Skyrim\\SkyrimSE.exe".into()),
         args: vec!["-fullscreen".into()],
-        env: HashMap::new(),
+        variants: HashMap::from([(
+            "loader".into(),
+            cellar::config::resolved::ResolvedVariant {
+                exe: Some("C:\\Skyrim\\loader.exe".into()),
+                args: vec!["--modded".into()],
+                env: HashMap::from([("LOADER_MODE".into(), "enabled".into())]),
+            },
+        )]),
+        env: HashMap::from([("BASE_ENV".into(), "base".into())]),
     };
 
-    let cmd = build_run_command(&runtime, &prefix, &["-windowed".into()]);
+    let cmd = build_run_command(&runtime, &prefix, Some("loader"), &["-windowed".into()])
+        .expect("variant exists");
 
     assert_eq!(
         cmd.get_program(),
@@ -47,11 +56,56 @@ fn build_run_command_uses_default_exe_when_no_args_are_given() {
     assert_eq!(
         args,
         vec![
-            "C:\\Skyrim\\SkyrimSE.exe".to_string(),
-            "-fullscreen".to_string(),
+            "C:\\Skyrim\\loader.exe".to_string(),
+            "--modded".to_string(),
             "-windowed".to_string(),
         ]
     );
+    assert_eq!(
+        cmd.get_envs()
+            .find(|(key, _)| *key == "LOADER_MODE")
+            .unwrap()
+            .1,
+        Some(std::ffi::OsStr::new("enabled"))
+    );
+    assert_eq!(
+        cmd.get_envs()
+            .find(|(key, _)| *key == "BASE_ENV")
+            .unwrap()
+            .1,
+        Some(std::ffi::OsStr::new("base"))
+    );
+}
+
+#[test]
+fn build_run_command_reports_unknown_variant() {
+    let runtime = Runtime {
+        wine: PathBuf::from("/nix/store/wine/bin/wine"),
+        wineprefix: PathBuf::from("/games/skyrim/game"),
+        env: HashMap::new(),
+    };
+    let prefix = ResolvedPrefix {
+        name: "skyrim".into(),
+        layout: cellar::prefix::layout::PrefixLayout::Modern {
+            root: PathBuf::from("/games/skyrim"),
+            wineprefix: PathBuf::from("/games/skyrim/game"),
+        },
+        wine: ResolvedWineRef {
+            name: "stable".into(),
+            config: ResolvedWine {
+                wine: PathBuf::from("/nix/store/wine/bin/wine"),
+                winetricks: None,
+                version: None,
+            },
+        },
+        arch: Some(PrefixArch::Win64),
+        exe: None,
+        args: Vec::new(),
+        variants: HashMap::new(),
+        env: HashMap::new(),
+    };
+    let error = build_run_command(&runtime, &prefix, Some("missing"), &[]).unwrap_err();
+    assert!(error.to_string().contains("unknown variant 'missing'"));
 }
 
 #[test]

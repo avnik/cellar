@@ -58,7 +58,16 @@ pub struct ResolvedPrefix {
 
     pub args: Vec<String>,
 
+    pub variants: HashMap<String, ResolvedVariant>,
+
     /// Environment variables applied when running commands.
+    pub env: HashMap<String, String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ResolvedVariant {
+    pub exe: Option<String>,
+    pub args: Vec<String>,
     pub env: HashMap<String, String>,
 }
 

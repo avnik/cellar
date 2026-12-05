@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use tracing::warn;
 
 use super::load::ConfigLayer;
-use super::raw::{PrefixConfig, RawConfig, WineConfig};
+use super::raw::{PrefixConfig, RawConfig, VariantConfig, WineConfig};
 
 pub fn merge_all(layers: Vec<ConfigLayer>) -> RawConfig {
     let mut result = RawConfig::default();
@@ -141,6 +141,14 @@ fn merge_prefix(
         curr_src,
     );
 
+    merge_variants(
+        &owner,
+        &mut base.variants,
+        next.variants,
+        prev_src,
+        curr_src,
+    );
+
     for (k, v) in next.env {
         if base.env.contains_key(&k) {
             if let Some(prev) = prev_src {
@@ -152,6 +160,30 @@ fn merge_prefix(
             }
         }
         base.env.insert(k, v);
+    }
+}
+
+fn merge_variants(
+    owner: &str,
+    base: &mut Vec<VariantConfig>,
+    next: Vec<VariantConfig>,
+    prev_src: Option<&Path>,
+    curr_src: &Path,
+) {
+    for variant in next {
+        if let Some(existing) = base.iter_mut().find(|item| item.name == variant.name) {
+            if let Some(prev) = prev_src {
+                warn!(
+                    "{owner}: variant '{}' overridden ({} -> {})",
+                    variant.name,
+                    prev.display(),
+                    curr_src.display()
+                );
+            }
+            *existing = variant;
+        } else {
+            base.push(variant);
+        }
     }
 }
 

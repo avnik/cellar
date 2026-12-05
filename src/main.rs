@@ -27,6 +27,10 @@ enum Commands {
         /// Prefix name
         prefix: String,
 
+        /// Select a configured application variant
+        #[arg(long)]
+        variant: Option<String>,
+
         /// Arguments passed to the application
         #[arg(last = true)]
         args: Vec<String>,
@@ -93,8 +97,34 @@ fn main() -> Result<()> {
     debug!("validated config: {config:#?}");
 
     match cli.command {
-        Commands::Run { prefix, args } => {
-            info!("run prefix={prefix} args={args:?}");
+        Commands::Run {
+            prefix,
+            variant,
+            args,
+        } => {
+            let prefix_config = config.prefixes.get(&prefix).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "unknown prefix '{}'; configured prefixes: {}",
+                    prefix,
+                    config
+                        .prefixes
+                        .keys()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })?;
+            let runtime = cellar::runtime::prepare_runtime(prefix_config)?;
+            let mut command = commands::run::build_run_command(
+                &runtime,
+                prefix_config,
+                variant.as_deref(),
+                &args,
+            )?;
+            let status = command.status()?;
+            if !status.success() {
+                std::process::exit(status.code().unwrap_or(1));
+            }
         }
         Commands::Shell { prefix } => {
             info!("shell prefix={prefix}");

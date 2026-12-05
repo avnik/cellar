@@ -33,4 +33,17 @@ pub struct PrefixConfig {
 
     #[serde(default)]
     pub env: HashMap<String, String>,
+
+    #[serde(default)]
+    pub variants: Vec<VariantConfig>,
+}
+
+#[derive(Debug, Deserialize, Default)]
+pub struct VariantConfig {
+    pub name: String,
+    pub exe: Option<String>,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub env: HashMap<String, String>,
 }

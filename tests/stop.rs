@@ -30,6 +30,7 @@ fn builds_stop_command_for_wineboot_k() {
         arch: Some(PrefixArch::Win64),
         exe: None,
         args: Vec::new(),
+        variants: HashMap::new(),
         env: HashMap::new(),
     };
 
