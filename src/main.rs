@@ -22,7 +22,15 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// Show processes associated with a prefix
+    /// Send SIGTERM to processes associated with a prefix
+    Kill {
+        /// Prefix name
+        prefix: String,
+
+        /// Send SIGKILL instead of SIGTERM
+        #[arg(short = '9')]
+        force: bool,
+    },
     Ps {
         /// Prefix name
         prefix: String,
@@ -105,6 +113,28 @@ fn main() -> Result<()> {
     debug!("validated config: {config:#?}");
 
     match cli.command {
+        Commands::Kill { prefix, force } => {
+            let prefix_config = config.prefixes.get(&prefix).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "unknown prefix '{}'; configured prefixes: {}",
+                    prefix,
+                    config
+                        .prefixes
+                        .keys()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })?;
+            let pids =
+                commands::kill::kill_prefix_processes(prefix_config.layout.wineprefix(), force)?;
+            info!(
+                "sent {} to {} processes for prefix '{}'",
+                if force { "SIGKILL" } else { "SIGTERM" },
+                pids.len(),
+                prefix
+            );
+        }
         Commands::Ps { prefix, args } => {
             let prefix_config = config.prefixes.get(&prefix).ok_or_else(|| {
                 anyhow::anyhow!(
