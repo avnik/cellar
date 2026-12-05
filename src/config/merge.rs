@@ -120,6 +120,18 @@ fn merge_prefix(
         curr_src,
     );
     merge_scalar(&owner, "exe", &mut base.exe, next.exe, prev_src, curr_src);
+    if !next.args.is_empty() {
+        if !base.args.is_empty() {
+            if let Some(prev) = prev_src {
+                warn!(
+                    "{owner}: field 'args' extended ({} -> {})",
+                    prev.display(),
+                    curr_src.display()
+                );
+            }
+        }
+        base.args.extend(next.args);
+    }
     merge_scalar(
         &owner,
         "path",

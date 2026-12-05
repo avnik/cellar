@@ -56,6 +56,8 @@ pub struct ResolvedPrefix {
     /// Default executable inside the prefix, if any.
     pub exe: Option<String>,
 
+    pub args: Vec<String>,
+
     /// Environment variables applied when running commands.
     pub env: HashMap<String, String>,
 }

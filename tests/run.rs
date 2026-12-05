@@ -30,10 +30,11 @@ fn build_run_command_uses_default_exe_when_no_args_are_given() {
         },
         arch: Some(PrefixArch::Win64),
         exe: Some("C:\\Skyrim\\SkyrimSE.exe".into()),
+        args: vec!["-fullscreen".into()],
         env: HashMap::new(),
     };
 
-    let cmd = build_run_command(&runtime, &prefix, &[]);
+    let cmd = build_run_command(&runtime, &prefix, &["-windowed".into()]);
 
     assert_eq!(
         cmd.get_program(),
@@ -43,7 +44,14 @@ fn build_run_command_uses_default_exe_when_no_args_are_given() {
         .get_args()
         .map(|arg| arg.to_string_lossy().into_owned())
         .collect();
-    assert_eq!(args, vec!["C:\\Skyrim\\SkyrimSE.exe".to_string()]);
+    assert_eq!(
+        args,
+        vec![
+            "C:\\Skyrim\\SkyrimSE.exe".to_string(),
+            "-fullscreen".to_string(),
+            "-windowed".to_string(),
+        ]
+    );
 }
 
 #[test]

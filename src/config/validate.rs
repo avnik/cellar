@@ -97,6 +97,7 @@ fn resolve_prefix(
         wine: wine_ref,
         arch,
         exe: prefix.exe,
+        args: prefix.args,
         env: prefix.env,
     })
 }
@@ -163,6 +164,7 @@ mod tests {
                         arch: Some("wow64".to_string()),
                         exe: None,
                         path: Some(make_modern_prefix()),
+                        args: Vec::new(),
                         env: HashMap::new(),
                     },
                 )]),
@@ -193,6 +195,7 @@ mod tests {
                         arch: None,
                         exe: None,
                         path: Some(make_legacy_prefix()),
+                        args: Vec::new(),
                         env: HashMap::new(),
                     },
                 )]),
@@ -224,6 +227,7 @@ mod tests {
                         arch: None,
                         exe: None,
                         path: Some(make_modern_prefix()),
+                        args: Vec::new(),
                         env: HashMap::new(),
                     },
                 )]),

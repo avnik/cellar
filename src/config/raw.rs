@@ -29,5 +29,8 @@ pub struct PrefixConfig {
     pub path: Option<PathBuf>,
 
     #[serde(default)]
+    pub args: Vec<String>,
+
+    #[serde(default)]
     pub env: HashMap<String, String>,
 }

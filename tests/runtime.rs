@@ -23,6 +23,7 @@ fn prepares_wineprefix_and_env_without_winearch_for_existing_prefix() {
         },
         arch: Some(PrefixArch::Win64),
         exe: None,
+        args: Vec::new(),
         env: HashMap::from([("DXVK_LOG_LEVEL".into(), "none".into())]),
     };
 
