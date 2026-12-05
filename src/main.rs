@@ -184,7 +184,29 @@ fn main() -> Result<()> {
             }
         }
         Commands::Shell { prefix } => {
-            info!("shell prefix={prefix}");
+            let prefix_config = config.prefixes.get(&prefix).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "unknown prefix '{}'; configured prefixes: {}",
+                    prefix,
+                    config
+                        .prefixes
+                        .keys()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })?;
+            let runtime = cellar::runtime::prepare_runtime(prefix_config)?;
+            let shell = std::env::var_os("SHELL").map(std::path::PathBuf::from);
+            let status = commands::shell::run_shell_command(
+                &runtime,
+                shell,
+                &prefix_config.name,
+                prefix_config.wine.config.winetricks.clone(),
+            )?;
+            if !status.success() {
+                std::process::exit(status.code().unwrap_or(1));
+            }
         }
         Commands::Stop { prefix } => {
             info!("stop prefix={prefix}");
