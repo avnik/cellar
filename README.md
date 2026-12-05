@@ -108,6 +108,8 @@ Set `wine`, `winetricks`, and executable paths to match your system. `winetricks
 
 ```sh
 cellar list
+cellar ps example
+cellar ps example -- -f
 cellar info example
 cellar run example
 cellar run example -- --windowed
@@ -116,7 +118,7 @@ cellar tricks example corefonts
 cellar stop example
 ```
 
-Arguments after `--` are passed to the application. For detailed help, run `cellar --help` or `cellar <command> --help`.
+Arguments after `--` are passed to the application for `run`, and to the system `ps` command for `ps`. The `ps` command scans process environments for the selected prefix's `WINEPREFIX` and invokes the system `ps` with matching PIDs. For detailed help, run `cellar --help` or `cellar <command> --help`.
 
 ## Prefix layouts
 

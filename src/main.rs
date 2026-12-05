@@ -22,7 +22,15 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    /// Run the default application inside a prefix
+    /// Show processes associated with a prefix
+    Ps {
+        /// Prefix name
+        prefix: String,
+
+        /// Arguments passed to system ps
+        #[arg(last = true)]
+        args: Vec<String>,
+    },
     Run {
         /// Prefix name
         prefix: String,
@@ -97,6 +105,25 @@ fn main() -> Result<()> {
     debug!("validated config: {config:#?}");
 
     match cli.command {
+        Commands::Ps { prefix, args } => {
+            let prefix_config = config.prefixes.get(&prefix).ok_or_else(|| {
+                anyhow::anyhow!(
+                    "unknown prefix '{}'; configured prefixes: {}",
+                    prefix,
+                    config
+                        .prefixes
+                        .keys()
+                        .cloned()
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                )
+            })?;
+            let prefix_path = prefix_config.layout.wineprefix();
+            let status = commands::ps::run_ps(prefix_path, &args)?;
+            if !status.success() {
+                std::process::exit(status.code().unwrap_or(1));
+            }
+        }
         Commands::Run {
             prefix,
             variant,
