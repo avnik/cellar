@@ -1,2 +1,7 @@
 target/
 *.swp
+
+# Don't commit superpowers intermediate files
+docs/superpowers
+.sdd
+.superpowers
