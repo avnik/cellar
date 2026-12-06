@@ -21,17 +21,31 @@
               inherit craneLib;
             };
 
-          cellarConfig =
-            pkgs.callPackage ./nix/config.nix {
-            };
-
-          cellar =
+          mkCellar =
+            {
+              winetricks ? pkgs.winetricks,
+              defaultWines ? {
+                stable = pkgs.wine;
+                staging = pkgs.wineWow64Packages.staging;
+                wow64 = pkgs.wineWow64Packages.stable;
+              },
+              extraWines ? { },
+            }:
+            let
+              cellarConfig = pkgs.callPackage ./nix/config.nix {
+                inherit winetricks defaultWines extraWines;
+              };
+            in
             pkgs.callPackage ./nix/wrapper.nix {
               inherit cellar-unwrapped cellarConfig;
             };
+
+          cellarConfig = pkgs.callPackage ./nix/config.nix { };
+          cellar = pkgs.lib.makeOverridable mkCellar { };
         in {
+          _module.args.cellar = cellar;
           packages = {
-            inherit cellar cellar-unwrapped;
+            inherit cellar cellar-unwrapped cellarConfig;
             cellar-config = cellarConfig;
             default = cellar;
           };

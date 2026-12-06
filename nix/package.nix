@@ -17,4 +17,6 @@ craneLib.buildPackage {
   nativeBuildInputs = with pkgs; [
     pkg-config
   ];
+
+  meta.mainProgram = "cellar";
 }
