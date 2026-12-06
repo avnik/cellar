@@ -26,7 +26,7 @@
             };
 
           cellar =
-            pkgs.callPackage ./nix/wrapped.nix {
+            pkgs.callPackage ./nix/wrapper.nix {
               inherit cellar-unwrapped cellarConfig;
             };
         in {
